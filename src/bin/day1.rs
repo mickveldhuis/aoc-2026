@@ -96,19 +96,21 @@ fn main() {
     if args.minheap {
         let mut heap = construct_minheap(map); // part 2
 
+        println!("thingamabobs, thingamajigs, and screws:");
         for _ in 0..3 {
             if let Some(Reverse(item)) = heap.pop() {
                 mult *= item.id;
-                println!("id = {} / count = {}", item.id, item.count);
+                println!(" id = {} / count = {}", item.id, item.count);
             }
         }
     } else {
         let mut heap = construct_heap(map); // part 1
 
+        println!("contraptions, gizmos, and apparatuses:");
         for _ in 0..3 {
             if let Some(item) = heap.pop() {
                 mult *= item.id;
-                println!("id = {} / count = {}", item.id, item.count);
+                println!(" id = {} / count = {}", item.id, item.count);
             }
         }
     }
