@@ -1,6 +1,22 @@
-use std::cmp::Ordering;
+use std::cmp::{Ordering, Reverse};
 use std::collections::{BTreeMap, BinaryHeap};
 use std::fs;
+use std::path::PathBuf;
+
+use clap::Parser;
+
+/// AOC 2026 Day 1 CLI
+#[derive(Parser, Debug)]
+#[command(version, about, long_about = None)]
+struct Args {
+    /// Path to the puzzle input
+    #[arg(index = 1)]
+    file: PathBuf,
+
+    /// Whether to use a min-heap or default max-heap
+    #[arg(short, long, default_value_t = false)]
+    minheap: bool,
+}
 
 #[derive(Debug)]
 struct InventoryItem {
@@ -28,7 +44,7 @@ impl PartialEq for InventoryItem {
 
 impl Eq for InventoryItem {}
 
-fn read_input(filename: &str) -> Vec<i32> {
+fn read_input(filename: PathBuf) -> Vec<i32> {
     let input: String = fs::read_to_string(filename).expect("file should exist");
 
     input
@@ -58,18 +74,42 @@ fn construct_heap(mut ids: BTreeMap<i32, i32>) -> BinaryHeap<InventoryItem> {
     heap
 }
 
+fn construct_minheap(mut ids: BTreeMap<i32, i32>) -> BinaryHeap<Reverse<InventoryItem>> {
+    let mut heap: BinaryHeap<Reverse<InventoryItem>> = BinaryHeap::new();
+
+    while let Some((id, count)) = ids.pop_first() {
+        heap.push(Reverse(InventoryItem { id, count }));
+    }
+
+    heap
+}
+
 fn main() {
-    let ids = read_input("puzzles/day1.txt");
+    let args = Args::parse();
+
+    let ids = read_input(args.file);
+    // let ids = read_input("puzzles/day1.txt");
 
     let map = construct_map(ids);
 
-    let mut heap = construct_heap(map);
     let mut mult: i32 = 1;
+    if args.minheap {
+        let mut heap = construct_minheap(map); // part 2
 
-    for _ in 0..3 {
-        if let Some(item) = heap.pop() {
-            mult *= item.id;
-            println!("id = {} / count = {}", item.id, item.count);
+        for _ in 0..3 {
+            if let Some(Reverse(item)) = heap.pop() {
+                mult *= item.id;
+                println!("id = {} / count = {}", item.id, item.count);
+            }
+        }
+    } else {
+        let mut heap = construct_heap(map); // part 1
+
+        for _ in 0..3 {
+            if let Some(item) = heap.pop() {
+                mult *= item.id;
+                println!("id = {} / count = {}", item.id, item.count);
+            }
         }
     }
 
