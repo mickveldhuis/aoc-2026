@@ -14,6 +14,9 @@ struct Args {
     file: PathBuf,
 }
 
+const TREE: u8 = '#' as u8;
+const GROUND: u8 = '.' as u8;
+
 /// Simple matrix type to
 #[derive(Debug, Default)]
 struct Grid<T> {
@@ -50,10 +53,14 @@ impl<T: Default + Clone> Grid<T> {
         }
     }
 
-    fn get(&self, y: usize, x: usize) -> &T {
+    fn get(&self, y: usize, x: usize) -> Option<&T> {
         let index = self.index(y, x);
 
-        &self.data[index]
+        if index < self.width * self.height {
+            Some(&self.data[index])
+        } else {
+            None
+        }
     }
 
     fn set(&mut self, y: usize, x: usize, value: T) {
@@ -63,8 +70,6 @@ impl<T: Default + Clone> Grid<T> {
     }
 
     fn index(&self, y: usize, x: usize) -> usize {
-        assert!(y < self.height); // ehh.. in something more production-y we'd rather use an optional or something of the sort
-        assert!(x < self.width);
         x + self.width * y
     }
 }
@@ -88,17 +93,53 @@ fn read(filename: PathBuf) -> Grid<u8> {
     Grid::new(height, width, data)
 }
 
+fn count_squares(grid: Grid<u8>) -> u32 {
+    let mut square_counter = 0;
+
+    for y in 0..grid.height {
+        for x in 0..grid.width {
+            if grid.get(y, x) == &TREE {
+                let mut maybe_distance: Option<usize> = None;
+
+                // First find a potential corner of the square
+                for sub_x in (x + 1)..grid.width {
+                    if grid.get(y, sub_x) == &TREE {
+                        maybe_distance = Some(sub_x - x);
+                        break;
+                    }
+                }
+
+                // Check if the other two corners at (x, y + d) and (x + d, y + d) have trees
+                if let Some(distance) = maybe_distance {
+                    println!("distance = {}", distance);
+                    if grid.get(y + distance, x) == &TREE
+                        && grid.get(y + distance, x + distance) == &TREE
+                    {
+                        square_counter += 1;
+                    }
+                }
+            }
+        }
+    }
+
+    square_counter
+}
+
 fn main() {
     let args = Args::parse();
 
     let grid = read(args.file);
 
-    for y in 0..grid.height {
-        for x in 0..grid.width {
-            print!("[{}]", grid.get(y, x));
-        }
-        println!("");
-    }
+    // for y in 0..grid.height {
+    //     for x in 0..grid.width {
+    //         print!("[{}]", grid.get(y, x));
+    //     }
+    //     println!("");
+    // }
+
+    let count = count_squares(grid);
+
+    println!("number of trees aranged in squares = {}", count);
 }
 
 #[cfg(test)]
