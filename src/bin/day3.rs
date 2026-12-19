@@ -16,6 +16,10 @@ struct Args {
     /// Whether to display the grid in the terminal
     #[arg(short, long, default_value_t = false)]
     display: bool,
+
+    /// Whether to include rotation in the grid search
+    #[arg(short, long, default_value_t = false)]
+    with_rotation: bool,
 }
 
 const TREE: u8 = '#' as u8;
@@ -88,7 +92,6 @@ fn read(filename: PathBuf) -> Grid<u8> {
     let mut data: Vec<u8> = Vec::new();
     let mut height = 0;
     while let Some(Ok(line)) = lines.next() {
-        // let new_line: Vec<char> = line.chars().collect();
         data.extend_from_slice(line.as_bytes());
         height += 1;
     }
@@ -109,7 +112,33 @@ fn print_grid(grid: &Grid<u8>) {
     }
 }
 
-fn count_squares(grid: Grid<u8>) -> u32 {
+fn count_grid_aligned_squares(grid: Grid<u8>) -> u32 {
+    let mut square_counter = 0;
+
+    for y in 0..grid.height {
+        for x in 0..grid.width {
+            if grid.get(y, x) == Some(&TREE) {
+                // First find a potential corner of the square
+                for sub_x in (x + 1)..grid.width {
+                    if grid.get(y, sub_x) == Some(&TREE) {
+                        let distance = sub_x - x;
+
+                        // Check if the other two corners at (x, y + d) and (x + d, y + d) have trees
+                        if grid.get(y + distance, x) == Some(&TREE)
+                            && grid.get(y + distance, x + distance) == Some(&TREE)
+                        {
+                            square_counter += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    square_counter
+}
+
+fn count_all_squares(grid: Grid<u8>) -> u32 {
     let mut square_counter = 0;
 
     for y in 0..grid.height {
@@ -144,9 +173,13 @@ fn main() {
         print_grid(&grid);
     }
 
-    let count = count_squares(grid);
+    let count = if args.with_rotation {
+        count_all_squares(grid)
+    } else {
+        count_grid_aligned_squares(grid)
+    };
 
-    println!("number of trees aranged in squares = {}", count);
+    println!("found {} square groups of trees", count);
 }
 
 #[cfg(test)]
