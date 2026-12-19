@@ -139,7 +139,6 @@ fn count_all_squares(grid: Grid<u8>) -> u32 {
     for y in 0..grid.height {
         for x in 0..grid.width {
             if grid.get(y, x) == Some(&TREE) {
-                println!("found a tree at (y, x) = ({}, {})", y, x);
                 // Sub-grid search: find the next corner of the square
                 for sub_y in y..grid.height {
                     for sub_x in (x + 1)..grid.width {
@@ -147,20 +146,14 @@ fn count_all_squares(grid: Grid<u8>) -> u32 {
                             let dy = sub_y - y;
                             let dx = sub_x - x;
 
-                            let has_3rd_corner = if x as i32 - dy as i32 >= 0 {
-                                grid.get(y + dx, x - dy) == Some(&TREE)
-                            } else {
-                                false
-                            };
-
-                            let has_4th_corner = if sub_x as i32 - dy as i32 >= 0 {
-                                grid.get(sub_y + dx, sub_x - dy) == Some(&TREE)
-                            } else {
-                                false
-                            };
+                            if x < dy || sub_x < dy {
+                                continue;
+                            }
 
                             // Validate the remaining two corners
-                            if has_3rd_corner && has_4th_corner {
+                            if grid.get(y + dx, x - dy) == Some(&TREE)
+                                && grid.get(sub_y + dx, sub_x - dy) == Some(&TREE)
+                            {
                                 square_counter += 1;
                             }
                         }
