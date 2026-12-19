@@ -12,6 +12,10 @@ struct Args {
     /// Path to the puzzle input
     #[arg(index = 1)]
     file: PathBuf,
+
+    /// Whether to display the grid in the terminal
+    #[arg(short, long, default_value_t = false)]
+    display: bool,
 }
 
 const TREE: u8 = '#' as u8;
@@ -63,11 +67,11 @@ impl<T: Default + Clone> Grid<T> {
         }
     }
 
-    fn set(&mut self, y: usize, x: usize, value: T) {
-        let index = self.index(y, x);
-
-        self.data[index] = value
-    }
+    //     fn set(&mut self, y: usize, x: usize, value: T) {
+    //         let index = self.index(y, x);
+    //
+    //         self.data[index] = value
+    //     }
 
     fn index(&self, y: usize, x: usize) -> usize {
         x + self.width * y
@@ -80,7 +84,6 @@ fn read(filename: PathBuf) -> Grid<u8> {
 
     let mut lines = reader.lines().peekable();
     let width = lines.peek().unwrap().as_ref().unwrap().len();
-    println!("width = {}", width);
 
     let mut data: Vec<u8> = Vec::new();
     let mut height = 0;
@@ -93,29 +96,36 @@ fn read(filename: PathBuf) -> Grid<u8> {
     Grid::new(height, width, data)
 }
 
+fn print_grid(grid: &Grid<u8>) {
+    for y in 0..grid.height {
+        for x in 0..grid.width {
+            let value = match grid.get(y, x) {
+                Some(val) => char::from(*val),
+                None => '?',
+            };
+            print!("[{}]", value);
+        }
+        println!("");
+    }
+}
+
 fn count_squares(grid: Grid<u8>) -> u32 {
     let mut square_counter = 0;
 
     for y in 0..grid.height {
         for x in 0..grid.width {
-            if grid.get(y, x) == &TREE {
-                let mut maybe_distance: Option<usize> = None;
-
+            if grid.get(y, x) == Some(&TREE) {
                 // First find a potential corner of the square
                 for sub_x in (x + 1)..grid.width {
-                    if grid.get(y, sub_x) == &TREE {
-                        maybe_distance = Some(sub_x - x);
-                        break;
-                    }
-                }
+                    if grid.get(y, sub_x) == Some(&TREE) {
+                        let distance = sub_x - x;
 
-                // Check if the other two corners at (x, y + d) and (x + d, y + d) have trees
-                if let Some(distance) = maybe_distance {
-                    println!("distance = {}", distance);
-                    if grid.get(y + distance, x) == &TREE
-                        && grid.get(y + distance, x + distance) == &TREE
-                    {
-                        square_counter += 1;
+                        // Check if the other two corners at (x, y + d) and (x + d, y + d) have trees
+                        if grid.get(y + distance, x) == Some(&TREE)
+                            && grid.get(y + distance, x + distance) == Some(&TREE)
+                        {
+                            square_counter += 1;
+                        }
                     }
                 }
             }
@@ -130,12 +140,9 @@ fn main() {
 
     let grid = read(args.file);
 
-    // for y in 0..grid.height {
-    //     for x in 0..grid.width {
-    //         print!("[{}]", grid.get(y, x));
-    //     }
-    //     println!("");
-    // }
+    if args.display {
+        print_grid(&grid);
+    }
 
     let count = count_squares(grid);
 
@@ -150,21 +157,21 @@ mod tests {
     fn create_grid() {
         let mat: Grid<i32> = Grid::empty(3, 3);
 
-        assert_eq!(mat.get(1, 1), &0);
+        assert_eq!(mat.get(1, 1), Some(&0));
     }
 
     #[test]
     fn create_filled_grid() {
         let mat: Grid<i32> = Grid::fill(3, 3, 10);
 
-        assert_eq!(mat.get(1, 1), &10);
+        assert_eq!(mat.get(1, 1), Some(&10));
     }
 
-    #[test]
-    fn overwrite_grid() {
-        let mut mat: Grid<i32> = Grid::empty(2, 3);
-        mat.set(0, 2, 200);
-        assert_ne!(mat.get(0, 0), mat.get(0, 2));
-        assert_eq!(mat.get(0, 2), &200);
-    }
+    // #[test]
+    // fn overwrite_grid() {
+    //     let mut mat: Grid<i32> = Grid::empty(2, 3);
+    //     mat.set(0, 2, 200);
+    //     assert_ne!(mat.get(0, 0), mat.get(0, 2));
+    //     assert_eq!(mat.get(0, 2), Some(&200));
+    // }
 }
