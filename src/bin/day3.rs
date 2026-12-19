@@ -150,10 +150,11 @@ fn count_all_squares(grid: Grid<u8>) -> u32 {
                                 continue;
                             }
 
+                            let has_3rd_corner = grid.get(y + dx, x - dy) == Some(&TREE);
+                            let has_4th_corner = grid.get(sub_y + dx, sub_x - dy) == Some(&TREE);
+
                             // Validate the remaining two corners
-                            if grid.get(y + dx, x - dy) == Some(&TREE)
-                                && grid.get(sub_y + dx, sub_x - dy) == Some(&TREE)
-                            {
+                            if has_3rd_corner && has_4th_corner {
                                 square_counter += 1;
                             }
                         }
