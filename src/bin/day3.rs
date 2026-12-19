@@ -71,12 +71,6 @@ impl<T: Default + Clone> Grid<T> {
         }
     }
 
-    //     fn set(&mut self, y: usize, x: usize, value: T) {
-    //         let index = self.index(y, x);
-    //
-    //         self.data[index] = value
-    //     }
-
     fn index(&self, y: usize, x: usize) -> usize {
         x + self.width * y
     }
@@ -199,12 +193,4 @@ mod tests {
 
         assert_eq!(mat.get(1, 1), Some(&10));
     }
-
-    // #[test]
-    // fn overwrite_grid() {
-    //     let mut mat: Grid<i32> = Grid::empty(2, 3);
-    //     mat.set(0, 2, 200);
-    //     assert_ne!(mat.get(0, 0), mat.get(0, 2));
-    //     assert_eq!(mat.get(0, 2), Some(&200));
-    // }
 }
